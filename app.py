@@ -351,6 +351,17 @@ def _inject_theme_css(theme_mode: str) -> None:
 
         [data-baseweb="input"] input {{
             color: var(--text) !important;
+            caret-color: var(--primary) !important;
+        }}
+
+        [data-baseweb="input"] input::placeholder,
+        input::placeholder {{
+            color: var(--text-muted) !important;
+            opacity: 1 !important;
+        }}
+
+        [data-testid="InputInstructions"] {{
+            color: var(--text-muted) !important;
         }}
 
         /* Compact Sticky Top Bar Wrapper */
@@ -1069,12 +1080,12 @@ def _render_top_bar(
         unsafe_allow_html=True,
     )
 
-    col_search, col_notif, col_theme, col_user = st.columns([2.8, 1.0, 1.0, 1.25])
+    col_search, col_notif, col_theme, col_user = st.columns([3.1, 0.95, 0.95, 1.15])
     with col_search:
         search_query = st.text_input(
             "Pencarian global",
             key="global_search_input",
-            placeholder="🔍 Cari metrik, skenario, atau tahap...",
+            placeholder="🔍 Saring baris tabel (mis. S5, OOM, Purchase)...",
             label_visibility="collapsed",
         )
     with col_notif:
