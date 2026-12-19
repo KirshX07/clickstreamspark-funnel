@@ -140,6 +140,25 @@ def _query_postgres_table(database_url: str, table_name: str) -> pd.DataFrame:
     return df
 
 
+def format_friendly_db_error(exc: Exception) -> str:
+    """Translate raw psycopg2/SQLAlchemy exceptions into concise Indonesian guidance."""
+    msg = str(exc).lower()
+    if "tenant/user" in msg or "enotfound" in msg:
+        return (
+            "Proyek Supabase sedang paused atau tenant tidak ditemukan. "
+            "Buka Supabase → klik Restore project, lalu tekan Retry PostgreSQL."
+        )
+    if "password authentication failed" in msg:
+        return "Autentikasi PostgreSQL gagal — periksa kembali DATABASE_URL pada .env / Secrets."
+    if "could not translate host name" in msg or "name or service not known" in msg or "timeout" in msg:
+        return "Server database tidak terjangkau (cek koneksi/DNS); menggunakan data fallback lokal."
+    if "relation" in msg and "does not exist" in msg:
+        return "Tabel database belum dibuat — jalankan schema.sql atau Quick Seed di CSV / DB Sync."
+    if "returned 0 rows" in msg:
+        return "Tabel database masih kosong — muat data via Colab sync atau Quick Seed."
+    return "Koneksi PostgreSQL sedang tidak tersedia; menampilkan data fallback lokal."
+
+
 def fetch_table(
     table_name: str,
     force_fallback: bool = False,
@@ -187,7 +206,7 @@ def fetch_table(
             ConnectionStatus(
                 is_connected=False,
                 source_mode="Local Fallback Mode",
-                detail=f"Koneksi PostgreSQL gagal ({exc}); beralih ke seed deterministik.",
+                detail=format_friendly_db_error(exc),
             ),
         )
 
@@ -243,7 +262,7 @@ def load_all_serving_tables(
             ConnectionStatus(
                 is_connected=False,
                 source_mode="Local Fallback Mode",
-                detail=f"Database tidak terjangkau ({exc}); menggunakan seed deterministik.",
+                detail=format_friendly_db_error(exc),
             ),
         )
 

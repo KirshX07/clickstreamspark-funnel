@@ -14,6 +14,7 @@ Bridges upstream PySpark notebooks with the PostgreSQL / Supabase serving layer:
 
 from __future__ import annotations
 
+import importlib
 import importlib.util
 import os
 from pathlib import Path
@@ -31,6 +32,7 @@ def ensure_psycopg2_installed() -> None:
         subprocess.check_call(
             [sys.executable, "-m", "pip", "install", "-q", "psycopg2-binary"]
         )
+        importlib.invalidate_caches()
 
 
 # =============================================================================

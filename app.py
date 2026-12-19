@@ -272,6 +272,38 @@ def _inject_theme_css(theme_mode: str) -> None:
             color: var(--primary) !important;
         }}
 
+        .stButton > button[data-testid="stBaseButton-primary"],
+        [data-testid="stBaseButton-primary"] {{
+            min-height: 44px !important;
+            border-radius: var(--radius-sm) !important;
+            background-color: var(--primary) !important;
+            border: 1px solid var(--primary) !important;
+            color: #FFFFFF !important;
+            font-weight: 600 !important;
+            font-size: 0.84rem !important;
+            padding: 0 10px !important;
+            white-space: nowrap !important;
+        }}
+
+        .stButton > button[data-testid="stBaseButton-primary"] p,
+        .stButton > button[data-testid="stBaseButton-primary"] span,
+        [data-testid="stBaseButton-primary"] p {{
+            color: #FFFFFF !important;
+            white-space: nowrap !important;
+        }}
+
+        .stButton > button[data-testid="stBaseButton-primary"]:hover:not(:disabled),
+        [data-testid="stBaseButton-primary"]:hover:not(:disabled) {{
+            background-color: var(--primary-hover) !important;
+            border-color: var(--primary-hover) !important;
+            color: #FFFFFF !important;
+        }}
+
+        .stButton > button[data-testid="stBaseButton-primary"]:hover:not(:disabled) p,
+        [data-testid="stBaseButton-primary"]:hover:not(:disabled) p {{
+            color: #FFFFFF !important;
+        }}
+
         [data-baseweb="popover"],
         [data-baseweb="menu"],
         [role="listbox"] {{
@@ -321,16 +353,19 @@ def _inject_theme_css(theme_mode: str) -> None:
             color: var(--text) !important;
         }}
 
-        /* Sticky Top Bar Wrapper */
-        .sticky-topbar {{
+        /* Compact Sticky Top Bar Wrapper */
+        div[data-testid="stElementContainer"]:has(.sticky-topbar) {{
             position: sticky;
-            top: 0;
+            top: 3.85rem;
             z-index: 90;
+        }}
+
+        .sticky-topbar {{
             background-color: var(--card);
             border: 1px solid var(--border);
             border-radius: var(--radius-md);
-            padding: 12px 16px;
-            margin-bottom: 16px;
+            padding: 10px 16px;
+            margin-bottom: 10px;
             box-shadow: var(--shadow-card);
             transition: var(--transition-theme);
         }}
@@ -340,14 +375,15 @@ def _inject_theme_css(theme_mode: str) -> None:
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 8px;
+            gap: 12px;
         }}
 
         .breadcrumb-trail {{
-            font-size: 0.78rem;
+            font-size: 0.72rem;
             font-weight: 500;
             color: var(--text-muted);
-            margin-bottom: 4px;
+            margin-bottom: 2px;
+            line-height: 1.2;
         }}
 
         .breadcrumb-trail strong {{
@@ -355,19 +391,22 @@ def _inject_theme_css(theme_mode: str) -> None:
             font-weight: 600;
         }}
 
-        .page-title-main {{
-            font-size: 1.18rem;
-            font-weight: 700;
-            line-height: 1.35;
-            color: var(--text);
-            margin: 0;
+        h1.page-title-main {{
+            font-size: 1.08rem !important;
+            font-weight: 700 !important;
+            line-height: 1.3 !important;
+            color: var(--text) !important;
+            margin: 0 !important;
+            padding: 0 !important;
             letter-spacing: -0.015em;
         }}
 
-        .page-subtitle {{
-            font-size: 0.82rem;
-            color: var(--text-muted);
-            margin: 4px 0 0 0;
+        p.page-subtitle {{
+            font-size: 0.76rem !important;
+            line-height: 1.35 !important;
+            color: var(--text-muted) !important;
+            margin: 2px 0 0 0 !important;
+            padding: 0 !important;
         }}
 
         /* Status Pills */
@@ -841,7 +880,7 @@ def _render_modern_table(
 ) -> None:
     """Render a modern table with search, sorting, pagination, status badges, and row actions."""
     with st.container(border=True):
-        col_title, col_sort, col_dir, col_size = st.columns([2.1, 1.4, 1.0, 0.9])
+        col_title, col_sort, col_dir, col_size = st.columns([2.0, 1.4, 1.05, 0.85])
         with col_title:
             st.markdown(f"**{title}**")
 
@@ -866,10 +905,10 @@ def _render_modern_table(
         with col_dir:
             sort_asc = st.selectbox(
                 "Arah",
-                options=["Naik (ASC)", "Turun (DESC)"],
+                options=["ASC ↑", "DESC ↓"],
                 key=f"{key_prefix}_sort_dir",
                 label_visibility="collapsed",
-            ) == "Naik (ASC)"
+            ) == "ASC ↑"
         with col_size:
             page_size = st.selectbox(
                 "Baris",
@@ -918,7 +957,9 @@ def _render_modern_table(
             unsafe_allow_html=True,
         )
 
-        p_prev, p_info, p_next, p_row_sel, p_action = st.columns([0.8, 1.3, 0.8, 1.5, 1.3])
+        p_prev, p_info, p_next, p_row_sel, p_action, p_csv = st.columns(
+            [0.72, 1.15, 0.72, 1.35, 1.0, 1.0]
+        )
         with p_prev:
             if st.button(
                 "← Prev",
@@ -960,11 +1001,20 @@ def _render_modern_table(
         with p_action:
             row_dict = page_df.iloc[selected_idx].to_dict()
             st.download_button(
-                "⬇️ Ekspor Baris JSON",
+                "⬇️ Baris JSON",
                 data=json.dumps(row_dict, indent=2, default=str),
                 file_name=f"{key_prefix}_row_{start_idx + selected_idx + 1}.json",
                 mime="application/json",
                 key=f"{key_prefix}_dl_row",
+                use_container_width=True,
+            )
+        with p_csv:
+            st.download_button(
+                "📥 Ekspor CSV",
+                data=sorted_df.to_csv(index=False).encode("utf-8"),
+                file_name=f"{key_prefix}_full.csv",
+                mime="text/csv",
+                key=f"{key_prefix}_dl_csv",
                 use_container_width=True,
             )
 
@@ -1003,13 +1053,13 @@ def _render_top_bar(
             <div class="breadcrumb-row">
                 <div>
                     <div class="breadcrumb-trail">
-                        Workspace &nbsp;/&nbsp; REES46 Clickstream &nbsp;/&nbsp; <strong>{html.escape(page_label)}</strong>
+                        Enterprise BI &nbsp;/&nbsp; REES46 Clickstream &nbsp;/&nbsp; <strong>{html.escape(page_label)}</strong>
                     </div>
                     <h1 class="page-title-main">
-                        Rancang Bangun Pipeline Analytics Clickstream E-Commerce Skala Besar Menggunakan Framework Apache Spark untuk Pemodelan Conversion Funnel
+                        {html.escape(page_label)} &mdash; Clickstream Funnel &amp; Spark Analytics
                     </h1>
                     <p class="page-subtitle">
-                        42.45M Valid Events &bull; Reduce-then-Render Architecture &bull; Serving Layer PostgreSQL
+                        42.45M Valid Events &bull; Apache Spark AQE &bull; Reduce-then-Render Serving Layer
                     </p>
                 </div>
                 <div>{pill_html}</div>
@@ -1024,7 +1074,7 @@ def _render_top_bar(
         search_query = st.text_input(
             "Pencarian global",
             key="global_search_input",
-            placeholder="🔍 Cari metrik, skenario (S1–S5), tahap funnel, atau fitur...",
+            placeholder="🔍 Cari metrik, skenario, atau tahap...",
             label_visibility="collapsed",
         )
     with col_notif:
@@ -1097,10 +1147,10 @@ def _render_sidebar_and_mobile_nav(
 
         for key, icon, label in PAGES:
             is_active = st.session_state["active_page"] == key
-            btn_label = f"{icon}  {label}" + ("  •" if is_active else "")
             if st.button(
-                btn_label,
+                f"{icon}  {label}",
                 key=f"nav_{key}",
+                type="primary" if is_active else "secondary",
                 use_container_width=True,
             ):
                 st.session_state["active_page"] = key
@@ -1155,6 +1205,34 @@ def _render_sidebar_and_mobile_nav(
     )
 
     return active_page, selected_scenarios
+
+
+TOP_NAV_SHORT_LABELS: dict[str, str] = {
+    "funnel": "Funnel",
+    "temporal": "Temporal",
+    "benchmark": "Benchmark",
+    "sampling_ml": "Sampling & ML",
+    "csv_sync": "CSV / DB",
+}
+
+
+def _render_main_nav_bar(active_page: str) -> None:
+    """Render quick horizontal page-switcher pills in main content area."""
+    nav_cols = st.columns(len(PAGES))
+    for col, (key, icon, _label) in zip(nav_cols, PAGES):
+        is_active = key == active_page
+        short_label = TOP_NAV_SHORT_LABELS.get(key, _label)
+        with col:
+            if st.button(
+                f"{icon} {short_label}",
+                key=f"top_nav_{key}",
+                type="primary" if is_active else "secondary",
+                use_container_width=True,
+            ):
+                if not is_active:
+                    st.session_state["active_page"] = key
+                    st.query_params["page"] = key
+                    st.rerun()
 
 
 def _render_kpi_strip(tables: dict[str, pd.DataFrame], theme_mode: str) -> None:
@@ -1386,25 +1464,59 @@ def _render_temporal_page(
         st.info("Data temporal per jam atau per hari tidak tersedia.")
         return
 
+    with st.container(border=True):
+        f_col1, f_col2 = st.columns([1.4, 1.0])
+        with f_col1:
+            hour_min, hour_max = st.slider(
+                "Filter Rentang Jam Lokal (UTC+3):",
+                min_value=0,
+                max_value=23,
+                value=(0, 23),
+                key="temporal_hour_slider",
+            )
+        with f_col2:
+            day_segment = st.radio(
+                "Filter Segmen Hari:",
+                options=["Semua Hari", "Weekday (Senin–Jumat)", "Weekend (Sabtu–Minggu)"],
+                horizontal=True,
+                key="temporal_day_segment",
+            )
+
+    filtered_hourly = hourly_df[
+        (hourly_df["local_hour"] >= hour_min) & (hourly_df["local_hour"] <= hour_max)
+    ]
+    if day_segment.startswith("Weekday"):
+        filtered_daily = daily_df[
+            daily_df["hari"].isin(["Senin", "Selasa", "Rabu", "Kamis", "Jumat"])
+        ]
+    elif day_segment.startswith("Weekend"):
+        filtered_daily = daily_df[daily_df["hari"].isin(["Sabtu", "Minggu"])]
+    else:
+        filtered_daily = daily_df
+
+    if filtered_hourly.empty or filtered_daily.empty:
+        st.info("Tidak ada data temporal yang cocok dengan filter rentang jam/hari.")
+        return
+
     t = THEME_TOKENS[theme_mode]
-    top3_df = hourly_df.sort_values("cvr_pct", ascending=False).head(3)
+    top3_df = filtered_hourly.sort_values("cvr_pct", ascending=False).head(3)
     top3_hours = sorted(top3_df["local_hour"].astype(int).tolist())
     top3_str = ", ".join(f"{h:02d}:00" for h in top3_hours)
-    busiest_hour = hourly_df.loc[hourly_df["purchases"].idxmax()]
+    busiest_hour = filtered_hourly.loc[filtered_hourly["purchases"].idxmax()]
 
     with st.container(border=True):
         _render_chart_title(
-            "Dinamika Transaksi & Conversion Rate per Jam (Zona Waktu Lokal UTC+3)"
+            f"Dinamika Transaksi & Conversion Rate per Jam ({hour_min:02d}:00–{hour_max:02d}:00 UTC+3)"
         )
         bar_colors = [
             t["success"] if int(h) in top3_hours else t["primary"]
-            for h in hourly_df["local_hour"]
+            for h in filtered_hourly["local_hour"]
         ]
         hourly_fig = make_subplots(specs=[[{"secondary_y": True}]])
         hourly_fig.add_trace(
             go.Bar(
-                x=hourly_df["local_hour"],
-                y=hourly_df["purchases"],
+                x=filtered_hourly["local_hour"],
+                y=filtered_hourly["purchases"],
                 name="Volume Transaksi (Purchases)",
                 marker_color=bar_colors,
                 opacity=0.88,
@@ -1413,8 +1525,8 @@ def _render_temporal_page(
         )
         hourly_fig.add_trace(
             go.Scatter(
-                x=hourly_df["local_hour"],
-                y=hourly_df["cvr_pct"],
+                x=filtered_hourly["local_hour"],
+                y=filtered_hourly["cvr_pct"],
                 name="Conversion Rate (CVR %)",
                 mode="lines+markers",
                 line=dict(color=t["accent"], width=3),
@@ -1426,7 +1538,7 @@ def _render_temporal_page(
         peak_offsets = [(-62, -26), (0, -56), (62, -26)]
         for idx, peak_h in enumerate(top3_hours):
             peak_cvr = float(
-                hourly_df.loc[hourly_df["local_hour"] == peak_h, "cvr_pct"].iloc[0]
+                filtered_hourly.loc[filtered_hourly["local_hour"] == peak_h, "cvr_pct"].iloc[0]
             )
             ax_off, ay_off = peak_offsets[idx % len(peak_offsets)]
             hourly_fig.add_annotation(
@@ -1446,7 +1558,7 @@ def _render_temporal_page(
         _apply_plotly_theme(
             hourly_fig,
             theme_mode,
-            xaxis_title="Jam Lokal (00:00 – 23:00 UTC+3)",
+            xaxis_title="Jam Lokal (UTC+3)",
             height=410,
         )
         hourly_fig.update_layout(
@@ -1472,8 +1584,8 @@ def _render_temporal_page(
             secondary_y=True,
             showgrid=False,
             range=[
-                float(hourly_df["cvr_pct"].min()) * 0.9,
-                float(hourly_df["cvr_pct"].max()) * 1.2,
+                float(filtered_hourly["cvr_pct"].min()) * 0.9,
+                float(filtered_hourly["cvr_pct"].max()) * 1.2,
             ],
         )
         st.plotly_chart(hourly_fig, use_container_width=True, config=PLOTLY_CONFIG)
@@ -1481,7 +1593,7 @@ def _render_temporal_page(
         _render_takeaway_card(
             "Executive Takeaway — Top 3 Peak Conversion Hours",
             (
-                f"Tiga jam konversi tertinggi terjadi pada <b>{top3_str} UTC+3</b> "
+                f"Tiga jam konversi tertinggi pada rentang terpilih terjadi pada <b>{top3_str} UTC+3</b> "
                 f"(rata-rata CVR <b>{float(top3_df['cvr_pct'].mean()):.3f}%</b>). Puncak transaksi "
                 f"berada di pukul <b>{int(busiest_hour['local_hour']):02d}:00</b> "
                 f"(<b>{int(busiest_hour['purchases']):,}</b> transaksi); jadwalkan <i>flash sale</i> "
@@ -1490,11 +1602,11 @@ def _render_temporal_page(
             variant="success",
         )
 
-    ordered_daily = daily_df.sort_values("day_of_week_num")
+    ordered_daily = filtered_daily.sort_values("day_of_week_num")
     best_day = ordered_daily.loc[ordered_daily["cvr_pct"].idxmax()]
 
     with st.container(border=True):
-        _render_chart_title("Pola Pembelian & Conversion Rate Mingguan (7 Hari)")
+        _render_chart_title(f"Pola Pembelian & Conversion Rate Mingguan ({day_segment})")
         daily_fig = make_subplots(specs=[[{"secondary_y": True}]])
         daily_fig.add_trace(
             go.Bar(
@@ -1541,7 +1653,7 @@ def _render_temporal_page(
         )
 
     _render_modern_table(
-        hourly_df,
+        filtered_hourly,
         key_prefix="tbl_hourly",
         title="Data Konversi per Jam (UTC+3)",
         global_search=global_search,
@@ -1974,8 +2086,47 @@ def _match_spec_from_filename(filename: str) -> str | None:
     return None
 
 
-def _render_csv_sync_page() -> None:
-    """Render Screen 5: CSV Upload Validation, Dashboard Preview, and Atomic DB Sync."""
+def _render_csv_sync_page(
+    tables: dict[str, pd.DataFrame],
+    status: ConnectionStatus,
+) -> None:
+    """Render Screen 5: Serving Layer Health Summary, CSV Upload Validation, and DB Sync."""
+    with st.container(border=True):
+        st.markdown("#### Status 6 Tabel Serving Layer Saat Ini")
+        st.caption(f"Sumber aktif: **{status.source_mode}** — {status.detail}")
+        health_rows = []
+        for spec in TABLE_SPECS:
+            df_t = tables.get(spec.table_name, pd.DataFrame())
+            health_rows.append(
+                {
+                    "nama_tabel": spec.table_name,
+                    "jumlah_baris": len(df_t),
+                    "jumlah_kolom": len(df_t.columns),
+                    "status": "Success" if not df_t.empty else "Empty",
+                    "sumber_data": status.source_mode,
+                }
+            )
+        health_df = pd.DataFrame(health_rows)
+        rows_html = "".join(
+            f"<tr><td><code>{html.escape(r.nama_tabel)}</code></td>"
+            f"<td>{r.jumlah_baris:,}</td>"
+            f"<td>{r.jumlah_kolom}</td>"
+            f"<td>{_format_cell_badge('status', r.status)}</td>"
+            f"<td>{html.escape(r.sumber_data)}</td></tr>"
+            for r in health_df.itertuples(index=False)
+        )
+        st.markdown(
+            f"""
+            <div class="modern-table-wrap" role="region" aria-label="Status Tabel Serving Layer">
+                <table class="modern-table">
+                    <thead><tr><th>Nama Tabel</th><th>Baris Aktif</th><th>Kolom</th><th>Status</th><th>Sumber Data</th></tr></thead>
+                    <tbody>{rows_html}</tbody>
+                </table>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
     with st.container(border=True):
         st.markdown("#### Unggah CSV Hasil PySpark Colab & Sinkronisasi ke PostgreSQL")
         st.caption(
@@ -2102,7 +2253,7 @@ def main() -> None:
     global_search = _render_top_bar(
         active_page, theme_mode, status, is_csv_override, tables
     )
-
+    _render_main_nav_bar(active_page)
     _render_kpi_strip(tables, theme_mode)
 
     bench_filtered = tables["benchmark_metrics"][
@@ -2128,7 +2279,7 @@ def main() -> None:
             sampling_filtered, tables["ml_evaluation"], theme_mode, global_search
         )
     elif active_page == "csv_sync":
-        _render_csv_sync_page()
+        _render_csv_sync_page(tables, status)
 
 
 if __name__ == "__main__":
