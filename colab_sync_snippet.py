@@ -41,6 +41,18 @@ def ensure_psycopg2_installed() -> None:
 # =============================================================================
 
 
+def normalize_colab_db_uri(raw_url: str) -> str:
+    """Normalize PostgreSQL scheme so SQLAlchemy always uses installed psycopg2."""
+    cleaned = raw_url.strip()
+    if cleaned.startswith("postgres://"):
+        cleaned = cleaned.replace("postgres://", "postgresql+psycopg2://", 1)
+    elif cleaned.startswith("postgresql+psycopg://"):
+        cleaned = cleaned.replace("postgresql+psycopg://", "postgresql+psycopg2://", 1)
+    elif cleaned.startswith("postgresql://"):
+        cleaned = cleaned.replace("postgresql://", "postgresql+psycopg2://", 1)
+    return cleaned
+
+
 def resolve_colab_database_url() -> str:
     """Resolve DATABASE_URL from Colab Secrets with environment variable fallback."""
     raw_url: str | None = None
@@ -59,10 +71,7 @@ def resolve_colab_database_url() -> str:
             "DATABASE_URL tidak ditemukan di Colab Secrets maupun environment variables."
         )
 
-    cleaned = raw_url.strip()
-    if cleaned.startswith("postgres://"):
-        cleaned = cleaned.replace("postgres://", "postgresql://", 1)
-    return cleaned
+    return normalize_colab_db_uri(raw_url)
 
 
 def prepare_table_dataframe(
@@ -113,7 +122,11 @@ def atomic_sync_tables(
 ) -> dict[str, int]:
     """Atomically truncate and reload prepared DataFrames in one transaction."""
     ensure_psycopg2_installed()
-    db_uri = database_url or resolve_colab_database_url()
+    db_uri = (
+        normalize_colab_db_uri(database_url)
+        if database_url
+        else resolve_colab_database_url()
+    )
     engine = create_engine(db_uri, pool_pre_ping=True)
     table_list = ", ".join(normalized_frames.keys())
     row_counts: dict[str, int] = {}
